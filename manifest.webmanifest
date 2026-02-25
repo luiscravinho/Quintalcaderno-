@@ -1,0 +1,23 @@
+{
+  "name": "Caderno de Campo Quintal do Cravinho",
+  "short_name": "Caderno QC",
+  "description": "Caderno de Campo, Fitofarmacêuticos, Espécies e Operações & Tarefas — com projeto em pasta.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#2e7d32",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "./"
+}

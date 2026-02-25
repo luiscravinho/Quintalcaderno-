@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Caderno de Campo Quintal do Cravinho</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#f4f6f5; --card:#fff; --green:#2e7d32; --blue:#1565c0; --red:#c62828; --gray:#455a64; --purple:#6a1b9a;
+}
+body{font-family:Arial, sans-serif;background:var(--bg);padding:14px;margin:0}
+h1{text-align:center;color:#1b5e20;margin:10px 0 14px}
+.topbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:10px 0}
+.topbar .left,.topbar .right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.autosave{display:flex;align-items:center;gap:6px;font-size:12px;color:#234;background:#e8f5e9;padding:6px 10px;border-radius:999px;user-select:none}
+.autosave input{transform:scale(1.1)}
+button{background:var(--green);color:#fff;border:none;border-radius:8px;padding:10px 12px;font-size:14px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.sec{background:var(--gray)}
+button.blue{background:var(--blue)}
+button.warn{background:var(--red)}
+button.purp{background:var(--purple)}
+.card{background:var(--card);padding:16px;margin-bottom:14px;border-radius:10px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.small{font-size:12px;color:#555}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row > *{flex:1;min-width:160px}
+label{display:block;margin-top:8px}
+select,input,textarea{width:100%;padding:9px;margin-top:4px;box-sizing:border-box;border:1px solid #d7ddd9;border-radius:8px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0 16px}
+.tabbtn{background:#e8f5e9;color:#1b5e20;border:1px solid #cfe6d2}
+.tabbtn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.hidden{display:none !important}
+hr{border:none;border-top:1px solid #dbe7db;margin:12px 0}
+
+.list{border:1px solid #ddd;border-radius:10px;overflow:hidden}
+.cabecalho{background:#e8f5e9;padding:10px;font-weight:bold;display:flex;justify-content:space-between;cursor:pointer;gap:10px}
+.list.active .cabecalho{background:#c8e6c9}
+.item{border-top:1px solid #eee;padding:10px;cursor:pointer}
+.item.selected{background:#fffde7}
+.chk{transform:scale(1.2);margin-right:8px}
+.badge{display:inline-block;background:#eef5ee;border:1px solid #d7e7d8;border-radius:999px;padding:2px 8px;font-size:12px;color:#2e7d32}
+.thumb{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+.imgwrap{position:relative;display:inline-block;margin:4px}
+.delimg{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:10px;z-index:50}
+.modal img{max-width:95vw;max-height:92vh;border-radius:12px}
+.kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:12px; background:#f2f4f2; padding:2px 6px; border-radius:6px; border:1px solid #dde3de}
+
+/* UI simples (mobile): esconder opções avançadas por defeito */
+.adv{display:none !important;}
+.show-adv .adv{display:inline-flex !important;}
+</style>
+<!-- PDF: usar impressão do browser (Guardar como PDF). Sem dependências externas. -->
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e7d32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caderno QC">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+<body>
+
+<h1>📒 Caderno de Campo Quintal do Cravinho</h1>
+
+<div class="topbar card">
+  <div class="left">    <button class="sec" onclick="exportPackage()">⬇️ Exportar pacote (ZIP)</button>
+    <button class="sec" onclick="importPackage()">⬆️ Importar pacote (ZIP)</button>
+
+    <label class="autosave"><input type="checkbox" id="autosaveToggle" checked onchange="setAutosave(this.checked)"> Auto‑guardar</label>
+
+    <button class="sec" id="btnInstall" style="display:none" onclick="installPWA()">📲 Instalar app</button>
+    <button class="sec" id="btnAdv" onclick="toggleAdvanced()">⚙️ Avançado</button>
+
+    <button class="blue adv" onclick="openProject()">📁 Abrir / criar projeto (pasta)</button>
+    <button class="blue adv" onclick="saveProject()" id="btnSave">💾 Guardar projeto</button>
+
+    <button class="sec adv" onclick="reauthorizeProjectDir()" id="btnReauth" style="display:none">🔓 Reautorizar pasta</button>
+    <button class="sec adv" onclick="restoreLocalDraft()" id="btnRestoreDraft" style="display:none">↩️ Restaurar rascunho</button>
+    <button class="sec adv" onclick="clearLocalDraft(false)" id="btnClearDraft" style="display:none">🧹 Limpar rascunho</button>
+
+    <button class="sec adv" onclick="exportJSON()">⬇️ Exportar JSON</button>
+    <button class="sec adv" onclick="importMenu()">⬆️ Importar JSON</button></div>
+  <div class="right">
+    <span id="status" class="small"></span>
+  </div>
+</div>
+
+<div class="card small">
+  <div><b>✅ Modo telemóvel/offline:</b> os dados ficam guardados neste dispositivo. Para <b>backup/sincronizar</b> entre telemóvel e PC, use <b>⬇️ Exportar pacote (ZIP)</b> e guarde o ficheiro (Drive/PC). No outro equipamento use <b>⬆️ Importar pacote (ZIP)</b>.</div>
+  <div style="margin-top:6px"><b>📲 Instalar (Android/Chrome):</b> tem de abrir a app por <b>HTTPS</b> (link tipo <span class="kbd">https://...</span>). Se na barra aparecer <span class="kbd">content://</span> ou <span class="kbd">file://</span>, a instalação não está disponível. Depois: menu ⋮ → <b>Instalar app</b> (ou <b>Adicionar ao ecrã inicial</b>).</div>
+  <div class="adv" style="margin-top:6px"><b>📁 Modo PC (opcional):</b> em <b>Avançado</b> pode abrir uma pasta para manter os ficheiros <span class="kbd">bio_suite.json</span> e <span class="kbd">photos/</span> no PC.</div>
+</div>
+
+<div class="tabs">
+  <button class="tabbtn active" id="tab_especies" onclick="showTab('especies')">🌱 Espécies</button>
+  <button class="tabbtn" id="tab_campo" onclick="showTab('campo')">📒 Caderno de Campo</button>
+  <button class="tabbtn" id="tab_fito" onclick="showTab('fito')">🧪 Fitofarmacêuticos</button>
+  <button class="tabbtn" id="tab_ops" onclick="showTab('ops')">🛠️ Operações &amp; Tarefas</button>
+  <button class="tabbtn" id="tab_cal" onclick="showTab('cal')">📅 Calendário</button>
+  <button class="tabbtn" id="tab_rel" onclick="showTab('rel')">📄 Relatórios</button>
+</div>
+
+<!-- ===================== ESPÉCIES ===================== -->
+<div id="view_especies">
+  <div class="card">
+    <h3>Selecionar</h3>
+    <label>Família</label><select id="e_famSel"></select>
+    <label>Espécie</label><select id="e_espSel"></select>
+    <label>Variedade</label><select id="e_varSel"></select>
+
+    <div class="row" style="margin-top:10px">
+      <button class="purp" onclick="e_editar()">✏️ Editar</button>
+      <button class="warn" onclick="e_apagarVar()">🗑️ Variedade</button>
+      <button class="warn" onclick="e_apagarEsp()">🗑️ Espécie</button>
+      <button class="warn" onclick="e_apagarFam()">🗑️ Família</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Adicionar / atualizar</h3>
+    <label>Família</label><input id="e_famInput">
+    <label>Espécie</label><input id="e_espInput">
+    <label>Variedade</label><input id="e_varInput" placeholder="(opcional)">
+    <label>Companheiras (separar por vírgulas)</label><input id="e_compInput">
+    <label>Antagónicas (separar por vírgulas)</label><input id="e_antInput">
+
+    <div class="row" style="margin-top:10px">
+      <button onclick="e_guardar()">💾 Guardar</button>
+      <button class="sec" onclick="e_limpar()">🧽 Limpar</button>
+      <button class="warn" onclick="resetToInitial()">♻️ Repor base inicial</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CAMPO ===================== -->
+<div id="view_campo" class="hidden">
+  <div class="card">
+    <h3>🌱 Criar cultura</h3>
+    <div class="row">
+      <div>
+        <label>Família</label><select id="c_famSel"></select>
+      </div>
+      <div>
+        <label>Espécie</label><select id="c_espSel"></select>
+      </div>
+      <div>
+        <label>Variedade</label><select id="c_varSel"></select>
+      </div>
+    </div>
+    <label>Variedade manual (se o seletor estiver em “—”)</label>
+    <input id="c_varManual" placeholder="(opcional)">
+    <div class="row" style="margin-top:10px">
+      <button onclick="c_criarCultura()">➕ Criar cultura</button>
+      <button class="warn" onclick="c_apagarCultura()">🗑️ Apagar cultura selecionada</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📝 Criar / editar operação</h3>
+    <label>Tipo</label>
+    <select id="c_tipoOp" onchange="c_ajustarCampos()">
+      <option>Sementeira</option>
+      <option>Plantação</option>
+      <option>Colheita</option>
+    </select>
+
+    <div id="c_boxParcelas">
+      <label>Parcelas (Sementeira/Plantação)</label>
+      <select id="c_parcelasSel" multiple>
+        
+        <option>Talhão 1</option>
+        <option>Talhão 2</option>
+        <option>Talhão 3</option>
+        <option>Talhão 4</option>
+        <option>Talhão 5</option>
+        <option>Talhão 6</option>
+        <option>Estufa C1</option>
+        <option>Estufa C2</option>
+        <option>Estufa C3</option>
+        <option>Estufa C4</option>
+        <option>Estufa Germinação</option>
+        <option>Estufinho 1</option>
+        <option>Estufinho 2</option>
+        <option>Estufinho 3</option>
+        <option>Estufinho 4</option>
+      
+      </select>
+      <div class="small">Dica: use CTRL/⌘ para selecionar várias.</div>
+    </div>
+
+    <div id="c_boxMeses" class="hidden">
+      <label>Meses (Colheita)</label>
+      <select id="c_mesesSel" multiple>
+        <option>Janeiro</option><option>Fevereiro</option><option>Março</option><option>Abril</option>
+        <option>Maio</option><option>Junho</option><option>Julho</option><option>Agosto</option>
+        <option>Setembro</option><option>Outubro</option><option>Novembro</option><option>Dezembro</option>
+      </select>
+      <div class="small">Dica: use CTRL/⌘ para selecionar várias.</div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Data</label><input id="c_dataOp" type="date">
+      </div>
+      <div>
+        <label>Quantidade</label><input id="c_qtdOp" placeholder="ex.: 20 sementes / 6 plantas / 2 kg">
+      </div>
+    </div>
+
+    <label>Observação sugerida (opcional)</label><input id="c_obsSug" placeholder="ex.: transplante para canteiro 2">
+    <label>Observações</label><textarea id="c_obsOp" placeholder="Escreva aqui..."></textarea>
+
+    <label>Fotos (máx. 2)</label><input id="c_fotoInput" type="file" accept="image/*" multiple>
+    <div id="c_fotosEdicao"></div>
+
+    <div class="row" style="margin-top:10px">
+      <button onclick="c_guardarOperacao()">💾 Guardar operação</button>
+      <button class="sec" onclick="c_limparFormulario()">🧽 Limpar</button>
+      <button class="warn" onclick="c_apagarOpSel()">🗑️ Apagar selecionada</button>
+      <button class="purp" onclick="c_editarOpSel()">✏️ Editar selecionada</button>
+    </div>
+
+    <div id="c_estadoEdicao" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="sec" onclick="c_exportarPDF()">📄 Exportar PDF (Campo)</button>
+      <button class="warn" onclick="c_apagarTodasCulturas()">🗑️ Apagar TODAS culturas</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📋 Culturas e operações</h3>
+    <div id="c_lista"></div>
+  </div>
+</div>
+
+<!-- ===================== FITO ===================== -->
+<div id="view_fito" class="hidden">
+  <div class="card">
+    <h3>🌱 Selecionar culturas</h3>
+    <select id="f_culturaSel" multiple size="7"></select>
+    <div class="row" style="margin-top:10px">
+      <button class="warn" onclick="f_limparSelecao()">⬜ Limpar seleção</button>
+      <button class="warn" onclick="f_resetar()">♻️ Repor tratamentos (mantém culturas)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🧪 Registo / edição de tratamento</h3>
+    <div class="row">
+      <div>
+        <label>Tipo intervenção</label>
+        <select id="f_tipoInt">
+          <option>Prevenção</option><option>Combate</option><option>Reforço</option>
+        </select>
+      </div>
+      <div>
+        <label>Tipo produto</label>
+        <select id="f_tipoProd">
+          <option>Calda bordalesa</option>
+          <option>Extrato vegetal</option>
+          <option>Armadilhas</option>
+          <option>Turex</option>
+          <option>Óleo Neem</option>
+          <option>Caldas diversas</option>
+          <option>Outros</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Produto / Receita</label><input id="f_produto" placeholder="ex.: calda bordalesa 1%">
+    <label>Local / Parcelas (texto livre)</label>
+    <input id="f_local" placeholder="ex.: Talhão 2, Estufa C1">
+    <div class="small">Opcional. Pode escrever vários locais separados por vírgulas.</div>
+
+    <div class="row">
+      <div><label>Data</label><input type="date" id="f_dataOp"></div>
+      <div><label>Dose / Concentração</label><input id="f_dose" placeholder="ex.: 10 ml/L"></div>
+    </div>
+
+    <label>Modo de aplicação</label>
+    <select id="f_modo">
+      <option>Pulverização</option><option>Solo</option><option>Armadilha</option><option>Outro</option>
+    </select>
+
+    <label>Motivo / alvo</label>
+    <select id="f_motivo">
+      <option>Míldio</option><option>Oídio</option><option>Pulgões</option><option>Lagartas</option>
+      <option>Lesmas</option><option>Mosca branca</option><option>Ácaros</option><option>Outro</option>
+    </select>
+
+    <label>Observações</label><textarea id="f_obs" placeholder="ex.: aplicar ao fim do dia..."></textarea>
+
+    <label>Fotos (máx. 2)</label><input id="f_fotoInput" type="file" accept="image/*" multiple>
+    <div id="f_fotosEdicao"></div>
+
+    <div class="row" style="margin-top:10px">
+      <button onclick="f_guardar()">💾 Guardar tratamento</button>
+      <button class="sec" onclick="f_limparForm()">🧽 Limpar</button>
+      <button class="purp" onclick="f_editarSel()">✏️ Editar selecionado</button>
+      <button class="warn" onclick="f_apagarSel()">🗑️ Apagar selecionado</button>
+    </div>
+    <div id="f_estadoEdicao" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="sec" onclick="f_exportarPDF()">📄 Exportar PDF (Fitofarm)</button>
+      <button class="warn" onclick="f_apagarMarcados()">🗑️ Apagar marcados</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📋 Tratamentos</h3>
+    <div id="f_lista"></div>
+  </div>
+</div>
+
+
+<!-- ===================== CALENDÁRIO ===================== -->
+
+<!-- ===================== OPERAÇÕES & TAREFAS ===================== -->
+<div id="view_ops" class="hidden">
+  <div class="card">
+    <h3>🛠️ Registo de Operações e Tarefas</h3>
+    <div class="small">
+      Regista tarefas como <b>retanchas, podas, mondas, mobilizações</b> e também medidas de <b>conservação do solo</b> e <b>proteção</b> (ex.: mobilização mínima, cobertura vegetal, monda térmica, mulching, largada de auxiliares, etc.).
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>➕ Criar / editar registo</h3>
+
+    <div class="row">
+      <div>
+        <label>Categoria</label>
+        <select id="o_categoria" onchange="o_syncSubtipos()">
+          <option value="operacao">Operações culturais</option>
+          <option value="solo">Conservação do solo / erosão</option>
+          <option value="protecao">Medidas de proteção</option>
+        </select>
+      </div>
+      <div>
+        <label>Tipo</label>
+        <select id="o_tipo"></select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Data</label>
+        <input id="o_data" type="date">
+      </div>
+      <div>
+        <label>Parcela / Local</label>
+        <select id="o_parcela">
+          <option value="">—</option>
+          <option>Talhão 1</option><option>Talhão 2</option><option>Talhão 3</option><option>Talhão 4</option><option>Talhão 5</option><option>Talhão 6</option>
+          <option>Estufa C1</option><option>Estufa C2</option><option>Estufa C3</option><option>Estufa C4</option>
+          <option>Estufa Germinação</option>
+          <option>Estufinho 1</option><option>Estufinho 2</option><option>Estufinho 3</option><option>Estufinho 4</option>
+        </select>
+      </div>
+      <div>
+        <label>Cultura (opcional)</label>
+        <select id="o_cultura"></select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Medida / Quantidade / Duração (opcional)</label>
+        <input id="o_medida" placeholder="ex.: 2h; 3 sacos; 20 m²; 5 kg">
+      </div>
+      <div>
+        <label>Método (opcional)</label>
+        <input id="o_metodo" placeholder="ex.: manual; mecânica; trituração; mulching">
+      </div>
+    </div>
+
+    <label>Observações</label>
+    <textarea id="o_obs" placeholder="Notas, materiais, condições, resultados..."></textarea>
+
+    <div class="row" style="margin-top:10px">
+      <button onclick="o_guardar()">💾 Guardar</button>
+      <button class="sec" onclick="o_limpar()">🧽 Limpar</button>
+      <button class="warn" onclick="o_apagarSelecionados()">🗑️ Apagar marcados</button>
+    </div>
+    <div id="o_estado" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h3>📋 Registos</h3>
+    <div id="o_lista"></div>
+  </div>
+</div>
+
+<div id="view_cal" class="hidden">
+  <div class="card">
+    <h3>📅 Calendário (ficheiro .ics)</h3>
+    <div class="small">
+      Carrega um ficheiro <span class="kbd">.ics</span> para consultar eventos aqui. Se estiveres com um projeto (pasta) aberto, o calendário fica guardado na pasta do projeto.
+    </div>
+    <label style="margin-top:10px">Importar .ics</label>
+    <input type="file" id="cal_icsInput" accept=".ics,text/calendar">
+    <div class="row" style="margin-top:10px">
+      <button class="blue" onclick="cal_import()">⬆️ Importar calendário</button>
+      <button class="sec" onclick="cal_export()">⬇️ Exportar .ics</button>
+      <button class="warn" onclick="cal_clear()">🗑️ Limpar calendário</button>
+    </div>
+    <div id="cal_status" class="small" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>📌 Eventos</h3>
+    <div id="cal_list"></div>
+  </div>
+</div>
+
+<div id="view_rel" class="hidden">
+  <div class="card">
+    <h3>📄 Relatórios (Imprimir / Guardar em PDF)</h3>
+    <div class="small">
+      Escolhe um intervalo de datas e gera um relatório completo (campo + fitofarm + operações/tarefas).
+      Depois usa <b>Imprimir</b> e escolhe <b>Guardar como PDF</b>.
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>De</label>
+        <input id="r_from" type="date">
+      </div>
+      <div>
+        <label>Até</label>
+        <input id="r_to" type="date">
+      </div>
+      <div>
+        <label>Incluir fotos</label>
+        <select id="r_photos">
+          <option value="no">Não</option>
+          <option value="yes">Sim (pode ficar pesado)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="blue" onclick="rel_print()">🖨️ Imprimir / PDF</button>
+      <button class="sec" onclick="rel_setDefaults()">↩️ Intervalo padrão</button>
+    </div>
+
+    <div id="r_hint" class="small" style="margin-top:10px"></div>
+
+  <div style="margin-top:16px; border-top:1px solid #e0e0e0; padding-top:12px">
+    <h4 style="margin:0 0 8px">🗓️ Mapa mensal</h4>
+    <div class="row">
+      <div>
+        <label>Mês</label>
+        <input id="r_month" type="month">
+      </div>
+      <div style="align-self:flex-end">
+        <button class="blue" onclick="rel_monthMap()">🗓️ Gerar mapa mensal (PDF)</button>
+      </div>
+    </div>
+    <div class="small" style="margin-top:6px">Gera um resumo por dia (campo + tratamentos + operações/tarefas) para imprimir/guardar em PDF.</div>
+  </div>
+  </div>
+</div>
+
+
+<div class="modal" id="imgModal" onclick="this.style.display='none'">
+  <img id="imgModalImg" alt="">
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
